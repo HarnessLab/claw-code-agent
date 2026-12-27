@@ -20,6 +20,8 @@ _SECRET_PATTERNS = (
     re.compile(r'\bghp_[A-Za-z0-9]{20,}'),
     re.compile(r'\bAKIA[0-9A-Z]{16,}'),
     re.compile(r'\bxoxb-[A-Za-z0-9\-]{20,}'),
+    # Cloudflare prefixed API tokens: cfat_/cfut_/cfk_/cfast_/cfoat_ + 40-char body + 8-char checksum
+    re.compile(r'\bcf(?:at|ut|k|ast|oat)_[A-Za-z0-9]{40}[A-Za-z0-9]{8}\b'),
     # Google API keys: documented as AIza + 35 chars from [A-Za-z0-9_-]
     re.compile(r'\bAIza[A-Za-z0-9_\-]{35}\b'),
     # JWT: three base64url segments separated by dots; first must start with
@@ -38,6 +40,8 @@ def _secret_kind(token: str) -> str:
         return 'github'
     if token.startswith('AKIA'):
         return 'aws'
+    if token.startswith(('cfat_','cfut_','cfk_','cfast_','cfoat_')):
+        return 'cloudflare'
     if token.startswith('xoxb-'):
         return 'slack'
     if token.startswith('AIza'):

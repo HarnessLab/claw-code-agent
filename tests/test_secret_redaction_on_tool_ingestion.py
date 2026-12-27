@@ -131,3 +131,21 @@ def test_jwt_pattern_does_not_false_positive_on_bare_eyJ():
     """
     out = redact_secrets('debug: parsing started with eyJ marker (not a token)')
     assert out == 'debug: parsing started with eyJ marker (not a token)'
+
+
+def test_cloudflare_prefixed_tokens_are_redacted():
+    # Built with `+` so the literal shape never appears in source (push protection).
+    body = 'A' * 40
+    checksum = 'b' * 8
+    for prefix in ('cfat_', 'cfut_', 'cfk_', 'cfast_', 'cfoat_'):
+        token = prefix + body + checksum
+        out = redact_secrets(f'CF_TOKEN={token}\n')
+        assert token not in out, prefix
+        assert '[REDACTED:cloudflare]' in out, prefix
+
+
+def test_cloudflare_redaction_leaves_near_misses_alone():
+    short = 'cfat_' + 'A' * 39 + 'b' * 8   # body one char short
+    prose = 'the cfat_ prefix alone, and cfx_' + 'A' * 48
+    assert redact_secrets(short) == short
+    assert redact_secrets(prose) == prose
